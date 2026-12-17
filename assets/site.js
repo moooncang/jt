@@ -38,6 +38,22 @@ function emblem(id) {
     '<g class="em-k" clip-path="url(#' + id + 'c)">' + cracks() + "</g></svg>";
 }
 function wordmark() { return '<svg viewBox="60 40 1190 352" aria-hidden="true"><path d="' + TP + '"/></svg>'; }
+/* ── 성에: 모서리에서 뻗어 나오는 얼음 결정 선 (입장 화면과 메인 화면 모서리) ── */
+function rnd(s) { return function () { s = s + 0x6D2B79F5 | 0; var t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function frostSvg(seed, cls) {
+  var r = rnd(seed), d = [], k = 0, i;
+  function br(x, y, a, len, depth) {
+    var segs = 3 + (r() * 3 | 0), s = "M" + x.toFixed(1) + " " + y.toFixed(1), j, l;
+    for (j = 0; j < segs; j++) {
+      a += (r() - .5) * .5; l = len / segs * (.7 + r() * .6); x += Math.cos(a) * l; y += Math.sin(a) * l; s += "L" + x.toFixed(1) + " " + y.toFixed(1);
+      if (depth < 2 && r() < .75) br(x, y, a + (r() < .5 ? 1 : -1) * (.5 + r() * .5), len * (.34 + r() * .2), depth + 1);
+    }
+    d.push('<path pathLength="1" style="--i:' + (k++) + ";--w:" + (1.5 - depth * .45).toFixed(2) + '" d="' + s + '"/>');
+  }
+  for (i = 0; i < 5; i++) br(0, 0, .1 + i * .34 + r() * .1, 44 + r() * 42, 0);
+  return '<svg class="frost ' + cls + '" viewBox="0 0 100 100" aria-hidden="true">' + d.join("") + "</svg>";
+}
+function no(i) { return (i < 9 ? "0" : "") + (i + 1); }
 
 /* ── 소리: 파일 없이 브라우저에서 만든다 (입장 영상의 소리는 영상 파일의 것) ── */
 var Snd = (function () {
@@ -78,7 +94,8 @@ var Snd = (function () {
     hum: function (t) { [392, 440, 493.9, 440, 392, 329.6, 392].forEach(function (f, i) { tone(f, t + i * .34, .3, { v: .06, a: .06 }); }); },
     none: function () {},
     metal: function (t) { noise(t, .22, { type: "bandpass", f: 2300, q: 9, v: .3 }); tone(520, t, .7, { type: "triangle", to: 505, v: .07 }); tone(104, t + .03, .3, { to: 50, v: .45 }); },
-    shut: function (t) { tone(110, t, .3, { to: 44, v: .55, a: .004 }); noise(t, .1, { type: "bandpass", f: 1500, q: 5, v: .25 }); }
+    shut: function (t) { tone(110, t, .3, { to: 44, v: .55, a: .004 }); noise(t, .1, { type: "bandpass", f: 1500, q: 5, v: .25 }); },
+    shatter: function (t) { noise(t, .5, { type: "highpass", f: 2600, to: 6000, v: .16, a: .004 }); [1568, 2093, 2637, 3136, 1760, 2349].forEach(function (f, i) { tone(f, t + .03 + i * .045, .5, { type: "triangle", v: .035 }); }); tone(90, t, .4, { to: 40, v: .4 }); }
   };
   function play(n, arg) { if (!ctx || !on || !lib[n]) return; if (ctx.state === "suspended") ctx.resume(); try { lib[n](ctx.currentTime + .01, arg); } catch (e) {} }
   /* 깔리는 소리: 오늘 = 낮은 바람 소리, 그날 = 옅은 교실 소리 */
@@ -143,7 +160,14 @@ function observe() { $$("[data-rv],.hd").forEach(function (el) { if (el.classLis
 
 /* ── 구역 만들기 ── */
 var ORN = '<i class="orn" aria-hidden="true"><b></b></i>';
-function hd(t, p) { return '<div class="hd">' + ORN + '<h2 aria-label="' + esc(t) + '">' + split(t) + "</h2>" + (p ? "<p>" + esc(p) + "</p>" : "") + "</div>"; }
+var NAVK = D.nav.map(function (n) { return n[0]; });
+function hd(t, p, k) {
+  var i = NAVK.indexOf(k);
+  return '<div class="hd">' + (i < 0 ? "" : '<span class="hd-n"><b>' + no(i) + "</b><i></i>" + no(NAVK.length - 1) + "</span>") + ORN + '<h2 aria-label="' + esc(t) + '">' + split(t) + "</h2>" + (p ? "<p>" + esc(p) + "</p>" : "") + "</div>";
+}
+function other() { return mode === "now" ? "then" : "now"; }
+/* 다른 시점의 그림을 작게 붙인다. 누르면 그 시점으로 넘어간다 */
+function oth(n, cls) { var o = other(); return '<button type="button" class="oth' + (cls ? " " + cls : "") + '" data-to="' + o + '"><span class="oth-p"><img src="' + pic(n, "s") + '" alt="" loading="lazy" decoding="async"></span><span class="oth-t"><b>' + esc(D.ui[o]) + "</b><em>" + yearOf(o) + "</em></span></button>"; }
 function modeBtn(c) { return '<button class="mode-btn' + (c ? " " + c : "") + '" type="button"><i></i><span>' + esc(mode === "now" ? D.mode.toThen : D.mode.toNow) + "</span></button>"; }
 function navLabel(n) { return (mode === "then" && D.navThen[n[0]]) || n[1]; }
 /* 가로로 긴 장면 그림. 좁은 화면에서는 얼굴 쪽을 자른 그림(t)이 있으면 그것을 쓴다 */
@@ -160,10 +184,12 @@ function buildTop() {
     '<button class="snd' + (Snd.isOn() ? "" : " off") + '" type="button" aria-label="' + D.ui.sound + '"><span><i></i><i></i><i></i><i></i></span></button><button class="burger" type="button" aria-label="' + D.ui.menu + '"><i></i></button>';
   mob.innerHTML = D.nav.map(function (n, i) { return '<a href="#' + n[0] + '" style="--i:' + i + '">' + esc(navLabel(n)) + "</a>"; }).join("");
 }
+function buildRail() { $("#rail").innerHTML = D.nav.map(function (n, i) { return '<a href="#' + n[0] + '" data-k="' + n[0] + '" tabindex="-1"><i></i><span>' + no(i) + " · " + esc(navLabel(n)) + "</span></a>"; }).join(""); }
 
 function buildHero() {
   var a = D.hero.now, b = D.hero.then, c = D.hero[mode];
-  if (!hero.firstChild) hero.innerHTML = '<div class="h-pic h-now" ' + bg(a.img, "l", a.pos) + '></div><div class="h-pic h-then" ' + bg(b.img, "l", b.pos) + '></div><div class="h-veil"></div><p class="h-cap"></p><div class="h-in"></div><div class="h-info"><b></b><em></em></div><a class="h-down" href="#about" aria-label="' + D.ui.scroll + '"><i></i></a>';
+  if (!hero.firstChild) hero.innerHTML = '<div class="h-pic h-now" ' + bg(a.img, "l", a.pos) + '></div><div class="h-pic h-then" ' + bg(b.img, "l", b.pos) + '></div><div class="h-veil"></div>' + frostSvg(5, "tl") + frostSvg(23, "tr") +
+    '<div class="h-hj" aria-hidden="true">' + Array.from(D.hanja).map(function (ch) { return "<span>" + ch + "</span>"; }).join("") + '</div><p class="h-cap"></p><div class="h-in"></div><div class="h-info"><b></b><em></em></div><a class="h-down" href="#about" aria-label="' + D.ui.scroll + '"><i></i></a>';
   $(".h-cap", hero).innerHTML = "<b>" + esc(c.cap[0]) + "</b><span>" + esc(c.cap[1]) + "</span>";
   $(".h-in", hero).innerHTML = '<p class="h-tag">' + esc(D.hero.tag) + '</p><h1 class="h-em" aria-label="' + esc(D.title + " " + D.hanja) + '">' + emblem("hm") + '</h1><p class="h-lead">' +
     c.lead.map(function (s, i) { return '<span style="--i:' + i + '">' + esc(s) + "</span>"; }).join("") + '</p><div class="h-btns"><a class="btn btn-fill" href="' + D.crack + '" data-crack><b>' + esc(D.ui.play) + "</b></a>" + modeBtn() + "</div>";
@@ -175,21 +201,47 @@ function heroInfo() {
   tick(); infoT = setInterval(function () { if (!doc.hidden && scrollY < innerHeight * .8) tick(); }, 7600);
 }
 
+/* 숫자 띠: 수록 분량을 세어 올리고, 오른쪽 칸에서 오늘 ↔ 그날을 오간다 */
+function count(el) { var n = +el.dataset.n, t0 = performance.now(); if (RM) return; (function f(now) { var p = clamp((now - t0) / 1500, 0, 1); el.textContent = Math.round(n * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(f); })(t0); }
+function buildNums() {
+  var s = $("#nums"), o = other();
+  s.innerHTML = '<div class="nm" data-rv>' + D.about.facts.map(function (f) { var m = /^(.*?)\s*(\d+)(.*)$/.exec(f) || [0, f, "", ""]; return '<div class="nm-c"><span>' + esc(m[1]) + '</span><p><b data-n="' + m[2] + '">' + m[2] + "</b><i>" + esc(m[3]) + "</i></p></div>"; }).join("") +
+    '<div class="nm-c nm-m"><span>' + esc(D.ui[mode]) + " " + yearOf(mode) + '</span><p><b>' + yearOf(o) + "</b><i>" + esc(D.ui[o]) + "</i></p>" + modeBtn("sm") + "</div></div>";
+  $(".nm", s)._onin = function () { $$("b[data-n]", s).forEach(count); };
+}
 function buildAbout() {
-  var A = D.about;
-  $("#about").innerHTML = hd(A.h) + '<div class="ab">' + A.scenes.map(function (x, i) {
-    return '<article class="ab-s' + (i % 2 ? " alt" : "") + '">' + still(x[mode]) + '<div class="ab-tx" data-rv><div><span class="lab">' + esc(x.k) + "</span><h3>" + esc(x.t) + "</h3></div><div><p>" + esc(x.p) + "</p>" + (x.btn ? modeBtn() : "") + "</div></div></article>";
-  }).join("") + '</div><p class="facts" data-rv>' + A.facts.map(function (f) { return "<span>" + esc(f) + "</span>"; }).join("") + "</p>";
+  var A = D.about, o = other();
+  $("#about").innerHTML = hd(A.h, null, "about") + '<div class="ab">' + A.scenes.map(function (x, i) {
+    var head = '<span class="ab-n">' + no(i) + '</span><span class="lab">' + esc(x.k) + "</span><h3>" + esc(x.t) + "</h3>";
+    if (x.btn) return '<article class="ab-dual" data-rv>' + ["now", "then"].map(function (m) {
+      var off = m !== mode;
+      return (off ? '<button type="button" data-to="' + m + '" class="du-p off">' : '<div class="du-p">') + '<img src="' + pic(x[m], "t") + '" alt="" loading="lazy" decoding="async"><span><b>' + esc(D.ui[m]) + "</b>" + yearOf(m) + "</span>" + (off ? "</button>" : "</div>");
+    }).join("") + '<i class="du-x"></i><div class="du-tx"><div>' + head + "</div><div><p>" + esc(x.p) + "</p>" + modeBtn() + "</div></div></article>";
+    return '<article class="ab-s' + (i % 2 ? " alt" : "") + '"><figure class="ab-pic" data-rv="film"><img src="' + pic(x[mode], "t") + '" alt="" loading="lazy" decoding="async"></figure><div class="ab-tx" data-rv>' + head + "<p>" + esc(x.p) + "</p>" + oth(x[o]) + "</div></article>";
+  }).join("") + "</div>";
+}
+/* 흐르는 글 띠: 율호가 입으로 한 말 / 제목과 명령 문구 */
+function tick(id, arr, lab) {
+  var a = [], h; while (a.length < 10) a = a.concat(arr);
+  h = a.map(function (x, i) { return "<span" + (i % 2 ? ' class="f"' : "") + ">" + esc(x) + "</span><i></i>"; }).join("");
+  $(id).innerHTML = (lab ? '<b class="tk-l">' + esc(lab) + "</b>" : "") + '<div class="tk-w"><div class="tk-in' + (lab ? "" : " rev") + '">' + h + h + "</div></div>";
+}
+function buildTicks() {
+  var says = D.yulho.two[mode].map(function (x) { return x.say; });
+  if (mode === "now") says = says.concat([D.scene.first.say], D.scene.picks.map(function (p) { return p.say; }));
+  says = says.filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+  tick("#tk1", says.map(function (x) { return "“" + x + "”"; }), D.ui.said);
+  tick("#tk2", [D.hanja, D.title, D.mode.toThen, D.hanja, D.title, D.mode.toNow]);
 }
 
 function buildYulho() {
   var s = $("#yulho"), Y = D.yulho, c = Y[mode], list = Y.two[mode];
-  s.innerHTML = hd(Y.h) + '<div class="yu"><figure class="yu-pic" data-rv="film"><img src="' + pic(c.img, "t") + '" alt="" loading="lazy" decoding="async"></figure><div class="yu-tx" data-rv><p class="yu-desc">' + esc(c.desc) + '</p><dl class="yu-meta">' +
-    c.meta.map(function (m) { return "<div><dt>" + esc(m[0]) + "</dt><dd>" + esc(m[1]) + "</dd></div>"; }).join("") + "</dl></div></div>" +
-    '<div class="two"><div class="two-hd" data-rv><h3>' + esc(Y.twoH) + "</h3><p>" + esc(Y.twoP) + '</p></div><div class="tabs" data-rv>' +
-    list.map(function (x, i) { return '<button type="button" data-i="' + i + '"><span>' + esc(x.k) + "</span></button>"; }).join("") + '</div><div class="two-st" data-rv><figure class="still two-img">' +
-    list.map(function () { return "<i></i>"; }).join("") + '<figcaption class="two-say"></figcaption></figure><div class="two-ct"><span></span><span></span></div><p class="two-in"></p></div></div>';
-  var imgs = $$(".two-img i", s), say = $(".two-say", s), ct = $$(".two-ct span", s);
+  s.innerHTML = hd(Y.h, null, "yulho") + '<div class="yu"><figure class="yu-pic" data-rv="film"><img src="' + pic(c.img, "t") + '" alt="" loading="lazy" decoding="async"><figcaption><b>' + esc(Y.h) + "</b>" + esc(D.hero[mode].cap[1]) + '</figcaption></figure><div class="yu-tx" data-rv><p class="yu-desc">' + esc(c.desc) + '</p><dl class="yu-meta">' +
+    c.meta.map(function (m) { return "<div><dt>" + esc(m[0]) + "</dt><dd>" + esc(m[1]) + "</dd></div>"; }).join("") + "</dl>" + oth(Y[other()].img) + "</div></div>" +
+    '<div class="two"><div class="two-hd" data-rv><h3>' + esc(Y.twoH) + "</h3><p>" + esc(Y.twoP) + '</p></div><div class="two-g" data-rv><div class="tabs">' +
+    list.map(function (x, i) { return '<button type="button" data-i="' + i + '"><span class="tb-p" ' + bg(x.img, "s") + '></span><span class="tb-t"><b>' + no(i) + "</b><em>" + esc(x.k) + "</em><small>" + esc(x.say ? "“" + x.say + "”" : Y.noSay) + "</small></span></button>"; }).join("") +
+    '</div><div class="two-st"><figure class="still two-img">' + list.map(function () { return "<i></i>"; }).join("") + '<figcaption class="two-say"></figcaption></figure><div class="two-ct"><span></span><i class="mt"></i><span></span></div><p class="two-in"></p></div></div></div>';
+  var imgs = $$(".two-img i", s), say = $(".two-say", s), ct = $$(".two-ct span", s), mt = $(".mt", s);
   function sel(i, instant) {
     var x = list[i], sl = Array.from(x.say).length, il = Array.from(x.inner).length;
     if (!imgs[i].style.backgroundImage) imgs[i].style.backgroundImage = "url(" + pic(x.img, "l") + ")";
@@ -197,17 +249,21 @@ function buildYulho() {
     imgs.forEach(function (b, k) { b.classList.toggle("on", k === i); });
     say.classList.toggle("none", !x.say); say.textContent = x.say ? "“" + x.say + "”" : Y.noSay; restart(say, "go");
     ct[0].textContent = Y.sayLabel + " " + sl + D.ui.chars; ct[1].textContent = Y.innerLabel + " " + il + D.ui.chars;
+    mt.style.setProperty("--w", Math.max(1.2, sl / (sl + il) * 100).toFixed(1) + "%");
     type($(".two-in", s), x.inner, 16, { instant: instant, pause: 4 });
   }
   $(".tabs", s).addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { Snd.play("tap"); sel(+b.dataset.i); } });
-  sel(0, true); $(".two-st", s)._onin = function () { sel(0); };
+  sel(0, true); $(".two-g", s)._onin = function () { sel(0); };
 }
 
-/* 첫 장면: 답을 고르면 이어지는 대화 */
+/* 첫 장면: 답을 고르면 이어지는 대화. 옆에는 시작 상황 · 읽는 법 · 고를 수 있는 답을 둔다 */
 function buildScene() {
-  var s = $("#scene"), S = D.scene, tk = 0, n = 0, date = fill(D.ui.date, "now", S.date);
-  s.innerHTML = hd(S.h, S.p) + '<div class="chat" data-rv><div class="chat-top"><img src="' + pic(D.yulho.now.img, D.focus[D.yulho.now.img] != null ? "t" : "s") + '" alt=""><b>' + esc(D.yulho.h) + "</b><span>" + esc(date) + '</span></div><div class="chat-body"></div><div class="picks"></div></div>';
-  var chat = $(".chat", s), bd = $(".chat-body", s), picks = $(".picks", s);
+  var s = $("#scene"), S = D.scene, tk = 0, n = 0, date = fill(D.ui.date, "now", S.date), op = D.start.opens[0];
+  s.innerHTML = hd(S.h, S.p, "scene") + '<div class="sc-g"><div class="chat" data-rv><div class="chat-top"><img src="' + pic(D.yulho.now.img, D.focus[D.yulho.now.img] != null ? "t" : "s") + '" alt=""><b>' + esc(D.yulho.h) + "</b><span>" + esc(date) + '</span></div><div class="chat-body"></div><div class="picks"></div></div><aside class="sc-side" data-rv>' +
+    '<div class="sc-card"><span class="lab">' + esc(D.start.openH) + "</span><h3>" + esc(op[0]) + "</h3><p>" + esc(op[1]) + '</p><ul class="sc-meta">' + [date, S.time, S.place].map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>" +
+    '<div class="sc-card"><span class="lab">' + esc(S.legendH) + '</span><dl class="sc-lg">' + S.legend.map(function (l, i) { return '<div class="l' + i + '"><dt>' + esc(l[0]) + "</dt><dd>" + esc(l[1]) + "</dd></div>"; }).join("") + "</dl></div>" +
+    '<div class="sc-br"><span class="lab">' + esc(S.brH) + "</span>" + S.picks.map(function (p) { return "<i " + bg(p.img, "s") + "><em>" + esc(p.q) + "</em></i>"; }).join("") + "</div></aside></div>";
+  var chat = $(".chat", s), bd = $(".chat-body", s), picks = $(".picks", s), brs = $$(".sc-br i", s);
   function add(cls, tag) { var el = doc.createElement(tag || "p"); el.className = cls; bd.appendChild(el); return el; }
   function follow(el) { var r = el.getBoundingClientRect(); if (r.bottom > innerHeight - 30 && r.top < innerHeight + 500) scrollBy({ top: Math.min(r.bottom - innerHeight + 70, r.top - 90), behavior: "smooth" }); }
   async function play(m, my, reply) {
@@ -223,13 +279,13 @@ function buildScene() {
     return my === tk;
   }
   function start() {
-    var my = ++tk; n = 0; bd.innerHTML = ""; picks.innerHTML = "";
+    var my = ++tk; n = 0; bd.innerHTML = ""; picks.innerHTML = ""; brs.forEach(function (b) { b.classList.remove("on"); });
     play(S.first, my, false).then(function (ok) { if (ok) picks.innerHTML = S.picks.map(function (p, i) { return '<button type="button" data-i="' + i + '" style="--i:' + i + '">' + esc(p.q) + "</button>"; }).join(""); });
   }
   picks.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return; Snd.play("tap");
     if (b.classList.contains("again")) { start(); chat.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
-    var my = tk; picks.innerHTML = "";
+    var my = tk; picks.innerHTML = ""; brs[+b.dataset.i].classList.add("on");
     play(S.picks[+b.dataset.i], my, true).then(function (ok) { if (ok) picks.innerHTML = '<button type="button" class="again">' + esc(D.ui.again) + "</button>"; });
   });
   bd.addEventListener("click", function () { $$("p,em", bd).forEach(function (el) { if (el._end) el._end(); }); });
@@ -239,10 +295,10 @@ function buildScene() {
 function buildFaces() {
   var s = $("#faces"), F = D.faces, list = F[mode], half = Math.ceil(list.length / 2);
   function row(arr, off, rev) {
-    var h = arr.map(function (x, i) { return '<button type="button" data-i="' + (off + i) + '"><img src="' + pic(x[0], "m") + '" alt="' + esc(x[1]) + '" loading="lazy" decoding="async" draggable="false"><span>' + esc(x[1]) + "</span></button>"; }).join("");
+    var h = arr.map(function (x, i) { return '<button type="button" data-i="' + (off + i) + '"><img src="' + pic(x[0], "m") + '" alt="' + esc(x[1]) + '" loading="lazy" decoding="async" draggable="false"><span>' + esc(x[1]) + "</span><i>" + no(off + i) + "</i></button>"; }).join("");
     return '<div class="mq' + (rev ? " rev" : "") + '">' + h + h.replace(/<button /g, '<button tabindex="-1" aria-hidden="true" ') + "</div>";
   }
-  s.innerHTML = hd(F.h, F.p[mode]) + '<div class="mq-wrap" data-rv>' + row(list.slice(0, half), 0) + row(list.slice(half), half, true) + "</div>";
+  s.innerHTML = hd(F.h, F.p[mode], "faces") + '<div class="mq-wrap" data-rv>' + row(list.slice(0, half), 0) + row(list.slice(half), half, true) + "</div>";
   $(".mq-wrap", s).addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) Box.open(list, +b.dataset.i); });
 }
 
@@ -250,7 +306,7 @@ function buildFaces() {
 function buildWall() {
   var s = $("#wall"); if (mode === "then") return buildLocker(s);
   var Wd = D.wall.now;
-  s.innerHTML = hd(Wd.h, Wd.p) + '<div class="wall" data-rv><div class="w-you"><h3>' + esc(Wd.you) + '</h3><div class="w-btns">' +
+  s.innerHTML = hd(Wd.h, Wd.p, "wall") + '<div class="wall" data-rv><div class="w-you"><h3>' + esc(Wd.you) + '</h3><div class="w-btns">' +
     Wd.sounds.map(function (x, i) { return '<button type="button" data-i="' + i + '"><span>' + esc(x.k) + "</span></button>"; }).join("") + '</div></div><div class="w-mid"></div><div class="w-him"><h3>' + esc(Wd.him) + '</h3><div class="w-img on" ' + bg(Wd.idle, "t") + "></div>" +
     Wd.sounds.map(function () { return '<div class="w-img"></div>'; }).join("") + '<p class="w-text"></p></div></div>';
   var mid = $(".w-mid", s), him = $(".w-him", s), imgs = $$(".w-img", s), tx = $(".w-text", s);
@@ -270,7 +326,7 @@ function buildWall() {
 }
 function buildLocker(s) {
   var L = D.wall.then, sz = innerWidth < 820 ? "t" : "l"; /* 좁은 화면에서는 세로로 선 칸이라 얼굴 쪽을 자른 그림을 쓴다 */
-  s.innerHTML = hd(L.h, L.p) + '<div class="lk" data-rv><div class="lk-img s" ' + bg(L.shut, sz) + '></div><div class="lk-img o" ' + bg(L.open, sz) + '></div><div class="lk-dark"></div><div class="lk-slit"></div><div class="lk-flash"></div><div class="lk-shade"></div><p class="lk-text"></p><button type="button" class="lk-btn btn"><b>' + esc(L.btnOpen) + "</b></button></div>";
+  s.innerHTML = hd(L.h, L.p, "wall") + '<div class="lk" data-rv><div class="lk-img s" ' + bg(L.shut, sz) + '></div><div class="lk-img o" ' + bg(L.open, sz) + '></div><div class="lk-dark"></div><div class="lk-slit"></div><div class="lk-flash"></div><div class="lk-shade"></div><p class="lk-text"></p><button type="button" class="lk-btn btn"><b>' + esc(L.btnOpen) + "</b></button></div>";
   var lk = $(".lk", s), tx = $(".lk-text", s), lab = $(".lk-btn b", s), auto = !FINE, t0 = performance.now();
   function at(x, y) { lk.style.setProperty("--mx", x.toFixed(1) + "px"); lk.style.setProperty("--my", y.toFixed(1) + "px"); }
   type(tx, L.shutText, 0, { instant: true }); lk._onin = function () { type(tx, L.shutText, 24); };
@@ -289,16 +345,16 @@ function buildLocker(s) {
 }
 
 function buildThings() {
-  var T = D.things;
-  $("#things").innerHTML = hd(T.h, T.p) + '<div class="th">' + T.list.map(function (x) {
-    return '<article class="th-c">' + still(x[mode], "m") + '<div data-rv><h3>' + esc(x.k) + "</h3><p>" + esc(x.t) + "</p></div></article>";
+  var T = D.things, o = other();
+  $("#things").innerHTML = hd(T.h, T.p, "things") + '<div class="th">' + T.list.map(function (x, i) {
+    return '<article class="th-c" data-rv><figure class="th-p"><img src="' + pic(x[mode], "m") + '" alt="" loading="lazy" decoding="async"><span class="th-n">' + no(i) + '</span><button type="button" class="th-o" data-to="' + o + '"><img src="' + pic(x[o], "s") + '" alt="" loading="lazy" decoding="async"><b>' + esc(D.ui[o]) + "</b></button></figure><h3>" + esc(x.k) + "</h3><p>" + esc(x.t) + "</p></article>";
   }).join("") + "</div>";
 }
 
 function buildPlaces() {
   var s = $("#places"), P = D.places, list = P[mode];
-  s.innerHTML = hd(P.h, P.p[mode]) + '<div class="pl" data-rv>' + list.map(function (x, i) {
-    return '<button type="button" data-i="' + i + '"><span class="pl-p"><img src="' + pic(x[0], "m") + '" alt="" loading="lazy" decoding="async" draggable="false"></span><b>' + esc(x[1]) + "</b></button>";
+  s.innerHTML = hd(P.h, P.p[mode], "places") + '<div class="pl" data-rv>' + list.map(function (x, i) {
+    return '<button type="button" data-i="' + i + '"><span class="pl-p"><img src="' + pic(x[0], "m") + '" alt="" loading="lazy" decoding="async" draggable="false"></span><b><i>' + no(i) + "</i>" + esc(x[1]) + "</b></button>";
   }).join("") + '</div><div class="pl-bar"><i></i></div>';
   var pl = $(".pl", s), bar = $(".pl-bar i", s), down = false, moved = false, sx = 0, sl = 0;
   function upd() { var m = pl.scrollWidth - pl.clientWidth, w = clamp(pl.clientWidth / pl.scrollWidth, .08, 1); bar.style.width = (w * 100) + "%"; bar.style.left = ((m > 0 ? pl.scrollLeft / m : 0) * (1 - w) * 100) + "%"; }
@@ -316,27 +372,31 @@ function buildPlaces() {
 
 function buildStart() {
   var S = D.start;
-  $("#start").innerHTML = hd(S.h) + '<div class="st"><div><div class="st-blk" data-rv><h3>' + esc(S.openH) + '</h3><div class="op">' +
+  $("#start").innerHTML = hd(S.h, null, "start") + '<div class="st"><div><div class="st-blk" data-rv><h3>' + esc(S.openH) + '</h3><div class="op">' +
     S.opens.map(function (o) { return "<div><b>" + esc(o[0]) + "</b><p>" + esc(o[1]) + "</p></div>"; }).join("") + '</div></div><div class="st-blk" data-rv><h3>' + esc(S.cmdH) + '</h3><div class="cmd">' +
     S.cmds.map(function (c) { return "<div><code>" + esc(c[0]) + "</code><span>" + esc(c[1]) + "</span></div>"; }).join("") + '</div></div><div class="st-blk" data-rv><h3>' + esc(S.noteH) + '</h3><ul class="notes">' +
     S.notes.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") + '</ul></div></div><div class="st-cta" data-rv><figure class="cta-pic"><img src="' + pic(S.img[mode], "t") + '" alt="" loading="lazy"></figure><a class="btn btn-fill" href="' + D.crack + '" data-crack><b>' + esc(D.ui.play) + "</b></a></div></div>";
 }
 function buildFoot() {
-  $("#foot").innerHTML = '<div class="f-em">' + emblem("fm") + "</div><p>" + D.foot.map(function (f) { return "<span>" + esc(f) + "</span>"; }).join("") + "</p>";
+  var f = $("#foot"); f.dataset.gh = D.hanja;
+  f.innerHTML = '<div class="f-em">' + emblem("fm") + '</div><nav class="f-nav">' + D.nav.map(function (n) { return '<a href="#' + n[0] + '">' + esc(navLabel(n)) + "</a>"; }).join("") + '</nav><div class="f-btns"><a class="btn btn-fill" href="' + D.crack + '" data-crack><b>' + esc(D.ui.play) + "</b></a>" + modeBtn() + "</div><p>" + D.foot.map(function (x) { return "<span>" + esc(x) + "</span>"; }).join("") + "</p>";
 }
 
 /* 오늘 ↔ 그날에 따라 달라지는 구역을 다시 그린다 (첫 장면은 그대로 둔다) */
-function renderAll() { buildTop(); buildHero(); buildAbout(); buildYulho(); buildFaces(); buildWall(); buildThings(); buildPlaces(); buildStart(); update(); }
+function renderAll() { buildTop(); buildRail(); buildHero(); buildNums(); buildAbout(); buildTicks(); buildYulho(); buildFaces(); buildWall(); buildThings(); buildPlaces(); buildStart(); buildFoot(); update(); }
 
 /* ── 스크롤 ── */
 var SECS = ["hero"].concat(D.nav.map(function (n) { return n[0]; })), ticking = false;
 function curSec() { var y = innerHeight * .35, f = hero; SECS.forEach(function (id) { var el = doc.getElementById(id); if (el.getBoundingClientRect().top <= y) f = el; }); return f; }
+var SECEL = $$(".sec");
 function update() {
-  var y = window.scrollY, max = root.scrollHeight - innerHeight, cur = curSec().id;
+  var y = window.scrollY, H = innerHeight, max = root.scrollHeight - H, cur = curSec().id;
   $("#bar").style.transform = "scaleX(" + (max > 0 ? clamp(y / max, 0, 1) : 0) + ")";
-  $("#top").classList.toggle("solid", y > 40);
-  hero.style.setProperty("--sy", Math.min(y, innerHeight));
-  $$(".nav a").forEach(function (a) { a.classList.toggle("on", a.dataset.k === cur); });
+  $("#top").classList.toggle("solid", y > 40); $("#rail").classList.toggle("show", y > H * .6);
+  hero.style.setProperty("--sy", Math.min(y, H));
+  $$(".nav a,#rail a").forEach(function (a) { a.classList.toggle("on", a.dataset.k === cur); });
+  /* 구역 뒤의 큰 한자는 스크롤보다 조금 느리게 움직인다 */
+  SECEL.forEach(function (el) { var r = el.getBoundingClientRect(); if (r.bottom > -300 && r.top < H + 300) el.style.setProperty("--gy", (r.top * -.07).toFixed(1)); });
 }
 function onScroll() { if (ticking) return; ticking = true; requestAnimationFrame(function () { ticking = false; update(); }); }
 
@@ -378,8 +438,8 @@ function startFx() {
   (function loop(t) {
     requestAnimationFrame(loop); if (doc.hidden) return;
     var dt = Math.min(50, t - last) / 16.7; last = t;
-    c.clearRect(0, 0, W, H); if (body.classList.contains("playing")) return;
-    var th = mode === "then", col = th ? "150,118,74" : "222,236,250";
+    c.clearRect(0, 0, W, H);
+    var th = (fxMode || mode) === "then", dim = body.classList.contains("playing") ? .55 : 1, col = th ? "150,118,74" : "222,236,250";
     for (i = 0; i < n; i++) {
       var p = P[i], z = p.z;
       if (th) { p.y -= (.00012 + .00034 * z) * dt; p.x += Math.sin(t / 2600 + p.p) * .00024 * dt; }
@@ -387,42 +447,114 @@ function startFx() {
       if (p.y > 1.03) { p.y = -.03; p.x = Math.random(); } else if (p.y < -.03) { p.y = 1.03; p.x = Math.random(); }
       if (p.x > 1.03) p.x = -.03; else if (p.x < -.03) p.x = 1.03;
       var big = z > .9, r = (big ? 2.6 + (z - .9) * 34 : .5 + 1.5 * z) * dpr, al = th ? (.08 + .3 * z) * (big ? .35 : 1) : (big ? .1 : .16 + .5 * z);
-      c.fillStyle = "rgba(" + col + "," + al.toFixed(3) + ")"; c.beginPath(); c.arc(p.x * W, p.y * H, r, 0, 6.2832); c.fill();
+      c.fillStyle = "rgba(" + col + "," + (al * dim).toFixed(3) + ")"; c.beginPath(); c.arc(p.x * W, p.y * H, r, 0, 6.2832); c.fill();
     }
     if (!FINE || window.scrollY > innerHeight) return;
     hx += ((ptx / innerWidth - .5) * 2 - hx) * .05; hy += ((pty / innerHeight - .5) * 2 - hy) * .05; hero.style.setProperty("--px", hx.toFixed(3)); hero.style.setProperty("--py", hy.toFixed(3));
   })(0);
 }
 
-/* ── 입장: PV 영상을 틀고, 끝나면 본문으로 넘어간다 ── */
-var entered = false, started = false;
+/* ── 입장: 성에 낀 첫 화면을 누르면 누른 자리부터 PV 영상이 열린다.
+      영상 위에는 날짜 표시 · 명령 문구 · 율호의 속마음 자막을 시간에 맞춰 얹는다(data.js 의 intro).
+      영상이 끝나거나 건너뛰면 검은 화면에 금이 가고 깨져 떨어지면서 본문이 드러난다 ── */
+var entered = false, started = false, breaking = false, fxMode = null;
+function mmss(t) { t = Math.max(0, Math.floor(t)); return (t < 600 ? "0" : "") + Math.floor(t / 60) + ":" + (t % 60 < 10 ? "0" : "") + t % 60; }
 function buildGate() {
-  var V = D.video;
-  gate.innerHTML = '<div class="g-poster" style="background-image:url(' + V.poster + ')"></div><video class="g-video" playsinline preload="' + (FINE ? "auto" : "metadata") + '"><source src="' + V.src + '" type="video/mp4"></video><div class="g-shade"></div>' +
-    '<button type="button" class="g-play" aria-label="' + D.ui.enter + '"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="r2" cx="60" cy="60" r="57"/><circle class="r1" cx="60" cy="60" r="44"/><path class="dm" d="M60 0l4 4-4 4-4-4zM60 112l4 4-4 4-4-4z"/><path class="tri" d="M53 45l22 15-22 15z"/></svg></button>' +
-    '<div class="g-prog"><i></i></div><button type="button" class="g-skip" aria-label="' + D.ui.skip + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg></button>';
+  var V = D.video, I = D.intro, dur = I.length;
+  gate.innerHTML = '<div class="g-poster" style="background-image:url(' + V.poster + ')"></div><div class="g-clear" style="background-image:url(' + V.poster + ')"></div>' +
+    '<div class="g-stage"><video class="g-video" playsinline preload="' + (FINE ? "auto" : "metadata") + '"><source src="' + V.src + '" type="video/mp4"></video></div><div class="g-shade"></div><i class="g-ring"></i>' +
+    frostSvg(7, "tl") + frostSvg(19, "tr") + frostSvg(31, "bl") + frostSvg(43, "br") +
+    '<div class="g-hud"><span class="g-hj">' + esc(D.hanja) + '</span><span class="g-tc"><b>00:00</b> / ' + mmss(dur) + '</span><span class="g-stamp"></span></div>' +
+    '<p class="g-cmd"></p><div class="g-cap"><p class="g-line"></p></div>' +
+    '<div class="g-front"><p class="g-top">' + esc(D.hero.tag) + '</p><div class="g-em">' + emblem("gm") + '</div><p class="g-date"></p><button type="button" class="g-enter" aria-label="' + D.ui.enter + '"><span>' + esc(D.ui.enter) + '</span></button><p class="g-hint">' + esc(I.hint) + "</p></div>" +
+    '<div class="g-prog"><i></i>' + I.cues.filter(function (c) { return c.cmd; }).map(function (c) { return '<b style="left:' + (c.t / dur * 100).toFixed(2) + '%"></b>'; }).join("") + "</div>" +
+    '<button type="button" class="snd g-snd' + (Snd.isOn() ? "" : " off") + '" aria-label="' + D.ui.sound + '"><span><i></i><i></i><i></i><i></i></span></button>' +
+    '<button type="button" class="g-skip"><span>' + esc(D.ui.skip) + '</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg></button><canvas class="g-break"></canvas>';
+  /* 성에가 걷히는 자리: 마우스를 따라가고, 손가락으로 보는 화면에서는 스스로 천천히 움직인다 */
+  var auto = true, t0 = performance.now();
+  gate.addEventListener("pointermove", function (e) { if (e.pointerType !== "mouse") return; auto = false; gate.style.setProperty("--mx", e.clientX + "px"); gate.style.setProperty("--my", e.clientY + "px"); });
+  (function drift(now) {
+    if (started || entered || breaking) return; requestAnimationFrame(drift); if (!auto) return; var t = (now - t0) / 1000;
+    gate.style.setProperty("--mx", (innerWidth * (.5 + .2 * Math.sin(t * .5))).toFixed(1) + "px"); gate.style.setProperty("--my", (innerHeight * (.3 + .09 * Math.sin(t * .8 + 1))).toFixed(1) + "px");
+  })(t0);
 }
-function enter() {
-  if (entered) return; entered = true;
-  var v = $(".g-video", gate); if (v) { try { v.pause(); } catch (e) {} }
-  body.classList.remove("locked"); body.classList.remove("playing"); gate.classList.add("gone"); hero.classList.add("in");
+function reveal() {
+  if (entered) return; entered = true; fxMode = null;
+  body.classList.remove("locked"); body.classList.remove("playing"); hero.classList.add("in");
   Snd.ambient(mode); heroInfo(); observe(); update();
-  setTimeout(function () { gate.innerHTML = ""; }, 1800);
 }
-function gateGo() {
-  if (entered || started) return; started = true; Snd.init();
-  var v = $(".g-video", gate), bar = $(".g-prog i", gate);
-  v.muted = !Snd.isOn(); gate.classList.add("playing"); body.classList.add("playing");
-  v.addEventListener("ended", enter); v.addEventListener("error", enter); $("source", v).addEventListener("error", enter);
-  v.addEventListener("timeupdate", function () { bar.style.transform = "scaleX(" + (v.duration ? v.currentTime / v.duration : 0) + ")"; });
-  var pr = v.play(); if (pr && pr.catch) pr.catch(enter);
-  setTimeout(function () { if (!entered && v.currentTime < .05) enter(); }, 9000); /* 영상을 받지 못하면 그냥 들어간다 */
+function gateGo(e) {
+  if (entered || started || breaking) return; started = true; Snd.init();
+  var v = $(".g-video", gate);
+  if (e && (e.clientX || e.clientY)) { gate.style.setProperty("--gx", e.clientX + "px"); gate.style.setProperty("--gy", e.clientY + "px"); }
+  v.muted = !Snd.isOn(); gate.classList.add("playing"); body.classList.add("playing"); Snd.play("ice");
+  v.addEventListener("ended", function () { breakOut(false); });
+  v.addEventListener("error", function () { breakOut(true); }); $("source", v).addEventListener("error", function () { breakOut(true); });
+  var pr = v.play(); if (pr && pr.catch) pr.catch(function () { breakOut(true); });
+  setTimeout(function () { if (!entered && !breaking && v.currentTime < .05) breakOut(true); }, 9000); /* 영상을 받지 못하면 그냥 들어간다 */
+  /* 영상의 시간에 맞춰 글을 얹는다 */
+  var I = D.intro, cues = I.cues, ci = 0, last = -1, bar = $(".g-prog i", gate), tc = $(".g-tc b", gate), stamp = $(".g-stamp", gate), cmd = $(".g-cmd", gate), line = $(".g-line", gate);
+  (function loop() {
+    if (entered || breaking || !v.isConnected) return; requestAnimationFrame(loop);
+    var t = v.currentTime, sec = Math.floor(t), c;
+    bar.style.transform = "scaleX(" + clamp(t / (v.duration || I.length), 0, 1) + ")"; if (sec !== last) { last = sec; tc.textContent = mmss(t); }
+    while (ci < cues.length && t >= cues[ci].t) {
+      c = cues[ci++];
+      if (c.mode) { fxMode = c.mode; gate.dataset.at = c.mode; stamp.textContent = fill(D.ui.date, c.mode) + " · " + D.hero[c.mode].info.join(" · "); restart(stamp, "go"); }
+      if (c.cmd) { type(line, "", 0, { instant: true }); cmd.textContent = D.mode[c.cmd]; restart(cmd, "go"); }
+      if (c.text || c.say) { line.classList.toggle("say", !!c.say); type(line, c.say ? "“" + c.say + "”" : c.text, c.say ? 80 : 46, { pause: 3 }); }
+      if (c.end) { type(line, "", 0, { instant: true }); gate.classList.add("tail"); fxMode = "now"; }
+    }
+  })();
 }
-gate.addEventListener("click", function (e) { if (e.target.closest(".g-skip")) enter(); else gateGo(); });
+/* 깨지는 장면: 가운데에서 금이 퍼지고(T1), 조각들이 밀려나며 떨어진다(T2) */
+function breakOut(fast) {
+  if (entered || breaking) return; breaking = true; Snd.init();
+  var v = $(".g-video", gate), cv = $(".g-break", gate), c = cv.getContext("2d"), dpr = Math.min(window.devicePixelRatio || 1, 1.5), W = innerWidth, H = innerHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); c.scale(dpr, dpr); gate.classList.add("breaking");
+  var r = rnd(11), cx = W * .5, cy = H * .54, N = W < 700 ? 9 : 14, us = [0, 1, 2, 3], list = [], i, k = clamp(Math.max(W, H) / 1300, .7, 1.4);
+  for (i = 0; i < N; i++) us.push((i + .2 + r() * .6) * 4 / N);
+  us.sort(function (a, b) { return a - b; });
+  var Qp = us.map(function (u) { var e = Math.floor(u) % 4, f = u - Math.floor(u); return e === 0 ? [f * W, 0] : e === 1 ? [W, f * H] : e === 2 ? [W - f * W, H] : [0, H - f * H]; });
+  var Ap = Qp.map(function (q) { var m = .26 + r() * .24; return [cx + (q[0] - cx) * m, cy + (q[1] - cy) * m]; });
+  function mk(p) { var mx = 0, my = 0; p.forEach(function (q) { mx += q[0]; my += q[1]; }); mx /= p.length; my /= p.length; var dx = mx - cx, dy = my - cy, d = Math.hypot(dx, dy) || 1; list.push({ p: p, mx: mx, my: my, ux: dx / d, uy: dy / d, d: d / Math.hypot(W, H) * 2, rot: (r() - .5) * 1.7, sp: .6 + r() * .8 }); }
+  for (i = 0; i < Qp.length; i++) { var j = (i + 1) % Qp.length; mk([[cx, cy], Ap[i], Ap[j]]); mk([Ap[i], Qp[i], Qp[j], Ap[j]]); }
+  var t0 = performance.now(), T1 = fast ? 420 : 760, T2 = 1700, open = false;
+  Snd.play("ice");
+  (function loop(now) {
+    var e = now - t0; c.clearRect(0, 0, W, H);
+    if (e < T1) {
+      var pr = e / T1;
+      c.lineWidth = 1.2; c.lineJoin = "round"; c.strokeStyle = "rgba(214,232,246,.92)"; c.shadowColor = "rgba(130,194,255,.9)"; c.shadowBlur = 12;
+      Qp.forEach(function (q, n) {
+        var a = Ap[n], l = clamp(pr * 1.5 - (n % 4) * .1, 0, 1), m, b; if (l <= 0) return;
+        c.beginPath(); c.moveTo(cx, cy);
+        if (l < .4) { m = l / .4; c.lineTo(cx + (a[0] - cx) * m, cy + (a[1] - cy) * m); }
+        else { m = (l - .4) / .6; c.lineTo(a[0], a[1]); c.lineTo(a[0] + (q[0] - a[0]) * m, a[1] + (q[1] - a[1]) * m); }
+        c.stroke();
+        if (l > .5) { b = Ap[(n + 1) % Ap.length]; m = clamp((l - .5) / .5, 0, 1); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m); c.stroke(); }
+      });
+      c.shadowBlur = 0;
+    } else {
+      if (!open) { open = true; try { v.pause(); } catch (er) {} gate.classList.add("open"); reveal(); Snd.play("shatter"); }
+      var p = (e - T1) / T2; if (p >= 1) { gate.classList.add("gone"); gate.innerHTML = ""; return; }
+      list.forEach(function (s) {
+        var q = clamp(p * 1.5 - s.d * .5, 0, 1); if (q >= 1) return;
+        var ez = 1 - Math.pow(1 - q, 3), mv = ez * (80 + 240 * s.sp) * k;
+        c.save(); c.translate(s.mx + s.ux * mv, s.my + s.uy * mv + q * q * 220 * k); c.rotate(s.rot * ez); c.scale(1 - .3 * q, 1 - .3 * q); c.translate(-s.mx, -s.my);
+        c.beginPath(); s.p.forEach(function (pt, n) { if (n) c.lineTo(pt[0], pt[1]); else c.moveTo(pt[0], pt[1]); }); c.closePath();
+        c.globalAlpha = 1 - Math.pow(q, 1.7); c.fillStyle = "#030406"; c.fill(); c.strokeStyle = "rgba(190,216,236," + (.75 * (1 - q)).toFixed(3) + ")"; c.lineWidth = 1.1; c.stroke(); c.restore();
+      });
+      if (p < .25) { c.globalAlpha = (1 - p / .25) * .28; c.fillStyle = "#cfe6fa"; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+    }
+    requestAnimationFrame(loop);
+  })(t0);
+}
+gate.addEventListener("click", function (e) { if (e.target.closest(".g-skip")) breakOut(true); else if (!e.target.closest(".snd")) gateGo(e); });
 doc.addEventListener("keydown", function (e) {
   if (e.key === "Escape") mob.classList.remove("on");
-  if (entered) return;
-  if (e.key === "Escape") { e.preventDefault(); enter(); }
+  if (entered || breaking) return;
+  if (e.key === "Escape") { e.preventDefault(); breakOut(true); }
   else if ((e.key === "Enter" || e.key === " ") && !e.target.closest("button")) { e.preventDefault(); gateGo(); }
 });
 
@@ -430,7 +562,8 @@ doc.addEventListener("keydown", function (e) {
 doc.addEventListener("click", function (e) {
   var t = e.target, el; if (!t.closest) return;
   if (t.closest(".mode-btn")) { e.preventDefault(); setMode(mode === "now" ? "then" : "now"); return; }
-  if ((el = t.closest(".snd"))) { Snd.init(); var on = Snd.toggle(); el.classList.toggle("off", !on); var v = $(".g-video"); if (v) v.muted = !on; toast(D.ui.sound + " " + (on ? D.ui.on : D.ui.off)); return; }
+  if ((el = t.closest("[data-to]"))) { e.preventDefault(); setMode(el.dataset.to); return; }
+  if ((el = t.closest(".snd"))) { Snd.init(); var on = Snd.toggle(); $$(".snd").forEach(function (b) { b.classList.toggle("off", !on); }); var v = $(".g-video"); if (v) v.muted = !on; toast(D.ui.sound + " " + (on ? D.ui.on : D.ui.off)); return; }
   if (t.closest(".burger")) { mob.classList.toggle("on"); return; }
   if (t.closest(".mob a")) { mob.classList.remove("on"); return; }
   if (t.closest("[data-crack]") && D.crack === "#") { e.preventDefault(); toast(D.crackWait); }
@@ -441,8 +574,13 @@ addEventListener("scroll", onScroll, { passive: true }); addEventListener("resiz
 /* ── 시작 ── */
 $("#shift").innerHTML = '<div class="sh-tx">' + ORN + "<p></p><b></b></div>";
 body.dataset.mode = mode; root.style.background = BG[mode];
-buildScene(); renderAll(); buildFoot(); startFx();
+NAVK.forEach(function (k, i) { doc.getElementById(k).dataset.gh = Array.from(D.hanja)[i % 4]; });
+buildScene(); renderAll(); startFx();
 new Image().src = pic(D.hero.now.img, "l");
-if (RM || /[?&]skip\b/.test(Q)) enter();
-else { buildGate(); setTimeout(function () { gate.classList.add("lit"); }, 200); }
+if (RM || /[?&]skip\b/.test(Q)) reveal();
+else {
+  fxMode = "now"; buildGate();
+  setTimeout(function () { gate.classList.add("lit"); }, 200);
+  setTimeout(function () { var el = $(".g-date", gate); if (el && !started) type(el, fill(D.ui.date, "now") + " · " + D.hero.now.info.join(" · "), 46); }, 2300);
+}
 })();
