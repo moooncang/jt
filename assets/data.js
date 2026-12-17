@@ -10,7 +10,7 @@ window.JT = {
   video: { src: "assets/video/pv.mp4", poster: "assets/video/poster.jpg" }, // 입장 영상(PV)
   year: 2027, // 작품 속 연도. 그날은 여기서 6년 전입니다.
   school: "내문고등학교",
-  ui: { now: "오늘", then: "그날", said: "율호가 입으로 한 말", enter: "입장", skip: "건너뛰기", menu: "메뉴", sound: "소리", on: "켬", off: "끔", close: "닫기", prev: "이전", next: "다음", again: "처음부터", play: "크랙에서 플레이하기", scroll: "아래로", chars: "자", date: "{y}년 {m}월 {d}일" },
+  ui: { now: "오늘", then: "그날", pan: "옆으로 밀어서 봅니다", said: "율호가 입으로 한 말", enter: "입장", skip: "건너뛰기", menu: "메뉴", sound: "소리", on: "켬", off: "끔", close: "닫기", prev: "이전", next: "다음", again: "처음부터", play: "크랙에서 플레이하기", scroll: "아래로", chars: "자", date: "{y}년 {m}월 {d}일" },
 
   /* 입장 연출: 영상(PV) 위에 얹는 글. t = 영상의 몇 초에 나오는지.
      mode = 그 장면의 시점(날짜 표시와 눈 · 먼지가 바뀝니다), cmd = 화면 가운데에 뜨는 명령 문구,

@@ -617,6 +617,51 @@ body[data-mode=then] #hero .frost{display:none}
   .du-p span b{letter-spacing:.14em}
   .sec::before{font-size:62vw;opacity:.04}
 }
+.bx-h{display:none;margin-top:8px;text-align:center;font-family:var(--body);font-size:12.5px;color:#7b8997}
+button,a{touch-action:manipulation}
+/* ── 좁은 화면(휴대폰): 간격을 줄이고, 그림은 키우고, 무거운 효과는 뺀다 ── */
+@media(max-width:720px){
+  html{-webkit-tap-highlight-color:transparent}
+  body::after{mix-blend-mode:normal;opacity:.03}
+  .nm,.chat{-webkit-backdrop-filter:none;backdrop-filter:none}
+  #top{height:56px}
+  .mob{inset:56px 0 auto 0}
+  .snd,.burger{width:40px;height:40px}
+  .burger i,.burger::before,.burger::after{left:11px;right:11px}
+  .burger::before{top:14px}.burger::after{bottom:13px}
+  .sec{padding-top:72px;padding-bottom:72px}
+  .hd{margin-bottom:34px}
+  .hd h2{font-size:25px}
+  #nums{padding-top:20px}
+  .nm-c{padding:14px 12px}
+  .nm-c p b{font-size:34px}
+  .ab{gap:52px}
+  .ab-n{font-size:46px;margin-bottom:4px}
+  .oth{max-width:none}
+  .two{margin-top:60px}
+  .tick{margin:0}
+  .sc-g{display:flex;flex-direction:column;gap:12px}
+  .sc-side{display:contents}
+  .sc-card:first-child{order:-1}
+  .chat-body{gap:12px;padding:16px}
+  .picks{padding:0 16px 16px}
+  .picks button{padding:14px}
+  .mq button{height:34vw}
+  .th{gap:36px}
+  .pl button{width:80vw}
+  .st-blk+.st-blk{margin-top:30px}
+  #foot{padding-top:56px}
+  /* 크게 보기: 가로로 긴 그림은 세로 절반 가까이 키우고 옆으로 밀어 본다 */
+  #box{padding:0}
+  #box figure{width:100vw;max-width:none}
+  .bx-s{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .bx-s::-webkit-scrollbar{display:none}
+  #box img{width:auto;height:46vh;max-width:none;max-height:none;border-width:1px 0}
+  #box figcaption{padding:0 18px}
+  .bx-h{display:block}
+  .bx.p,.bx.n{top:auto;bottom:22px;margin:0;border:1px solid rgba(178,206,226,.3);opacity:1}
+  .bx.p{left:calc(50% - 64px)}.bx.n{right:calc(50% - 64px)}
+}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   [data-rv],.hd .ch,.hd p,.hd .orn b,.hd-n,#hero .em-t,#hero .em-o,.h-tag,.h-lead span,.h-btns,.h-info,.h-cap,.h-hj{opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important}

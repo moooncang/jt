@@ -6,6 +6,7 @@ var $ = function (s, r) { return (r || doc).querySelector(s); };
 var $$ = function (s, r) { return Array.prototype.slice.call((r || doc).querySelectorAll(s)); };
 var RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 var FINE = matchMedia("(hover: hover) and (pointer: fine)").matches;
+var SMALL = matchMedia("(max-width:720px)").matches; /* 좁은 화면: 작은 그림을 쓰고 효과를 줄인다 */
 var Q = location.search, NOW = new Date();
 var mode = /[?&]then\b/.test(Q) ? "then" : "now";
 var BG = { now: "#050608", then: "#f2efe8" };
@@ -142,8 +143,10 @@ function toast(m) { var t = $("#toast"); t.textContent = m; t.classList.add("on"
 /* ── 크게 보기 ── */
 var Box = (function () {
   var el = $("#box"), list = [], idx = 0;
-  el.innerHTML = '<figure><img alt=""><figcaption><span></span><small></small></figcaption></figure><button type="button" class="bx p" aria-label="' + D.ui.prev + '">‹</button><button type="button" class="bx n" aria-label="' + D.ui.next + '">›</button><button type="button" class="bx x" aria-label="' + D.ui.close + '">×</button>';
-  var img = $("img", el), cap = $("figcaption span", el), sm = $("small", el);
+  el.innerHTML = '<figure><div class="bx-s"><img alt=""></div><figcaption><span></span><small></small></figcaption><p class="bx-h">' + esc(D.ui.pan) + '</p></figure><button type="button" class="bx p" aria-label="' + D.ui.prev + '">‹</button><button type="button" class="bx n" aria-label="' + D.ui.next + '">›</button><button type="button" class="bx x" aria-label="' + D.ui.close + '">×</button>';
+  var img = $("img", el), cap = $("figcaption span", el), sm = $("small", el), sc = $(".bx-s", el);
+  /* 좁은 화면에서는 그림을 키워 옆으로 밀어 본다. 처음에는 얼굴 쪽을 가운데에 둔다 */
+  img.addEventListener("load", function () { var f = D.focus[list[idx][0]]; sc.scrollLeft = clamp((f == null ? 50 : f) / 100 * sc.scrollWidth - sc.clientWidth / 2, 0, sc.scrollWidth); });
   function show() { var x = list[idx]; img.style.animation = "none"; void img.offsetWidth; img.style.animation = ""; img.src = pic(x[0], "l"); img.alt = x[1]; cap.textContent = x[1]; sm.textContent = (idx + 1) + " / " + list.length; }
   function open(l, i) { list = l; idx = i; show(); el.classList.add("on"); Snd.play("tap"); }
   function close() { el.classList.remove("on"); }
@@ -295,7 +298,7 @@ function buildScene() {
 function buildFaces() {
   var s = $("#faces"), F = D.faces, list = F[mode], half = Math.ceil(list.length / 2);
   function row(arr, off, rev) {
-    var h = arr.map(function (x, i) { return '<button type="button" data-i="' + (off + i) + '"><img src="' + pic(x[0], "m") + '" alt="' + esc(x[1]) + '" loading="lazy" decoding="async" draggable="false"><span>' + esc(x[1]) + "</span><i>" + no(off + i) + "</i></button>"; }).join("");
+    var h = arr.map(function (x, i) { return '<button type="button" data-i="' + (off + i) + '"><img src="' + pic(x[0], SMALL ? "s" : "m") + '" alt="' + esc(x[1]) + '" loading="lazy" decoding="async" draggable="false"><span>' + esc(x[1]) + "</span><i>" + no(off + i) + "</i></button>"; }).join("");
     return '<div class="mq' + (rev ? " rev" : "") + '">' + h + h.replace(/<button /g, '<button tabindex="-1" aria-hidden="true" ') + "</div>";
   }
   s.innerHTML = hd(F.h, F.p[mode], "faces") + '<div class="mq-wrap" data-rv>' + row(list.slice(0, half), 0) + row(list.slice(half), half, true) + "</div>";
@@ -354,7 +357,7 @@ function buildThings() {
 function buildPlaces() {
   var s = $("#places"), P = D.places, list = P[mode];
   s.innerHTML = hd(P.h, P.p[mode], "places") + '<div class="pl" data-rv>' + list.map(function (x, i) {
-    return '<button type="button" data-i="' + i + '"><span class="pl-p"><img src="' + pic(x[0], "m") + '" alt="" loading="lazy" decoding="async" draggable="false"></span><b><i>' + no(i) + "</i>" + esc(x[1]) + "</b></button>";
+    return '<button type="button" data-i="' + i + '"><span class="pl-p"><img src="' + pic(x[0], SMALL ? "s" : "m") + '" alt="" loading="lazy" decoding="async" draggable="false"></span><b><i>' + no(i) + "</i>" + esc(x[1]) + "</b></button>";
   }).join("") + '</div><div class="pl-bar"><i></i></div>';
   var pl = $(".pl", s), bar = $(".pl-bar i", s), down = false, moved = false, sx = 0, sl = 0;
   function upd() { var m = pl.scrollWidth - pl.clientWidth, w = clamp(pl.clientWidth / pl.scrollWidth, .08, 1); bar.style.width = (w * 100) + "%"; bar.style.left = ((m > 0 ? pl.scrollLeft / m : 0) * (1 - w) * 100) + "%"; }
@@ -393,10 +396,10 @@ function update() {
   var y = window.scrollY, H = innerHeight, max = root.scrollHeight - H, cur = curSec().id;
   $("#bar").style.transform = "scaleX(" + (max > 0 ? clamp(y / max, 0, 1) : 0) + ")";
   $("#top").classList.toggle("solid", y > 40); $("#rail").classList.toggle("show", y > H * .6);
-  hero.style.setProperty("--sy", Math.min(y, H));
+  if (FINE) hero.style.setProperty("--sy", Math.min(y, H));
   $$(".nav a,#rail a").forEach(function (a) { a.classList.toggle("on", a.dataset.k === cur); });
   /* 구역 뒤의 큰 한자는 스크롤보다 조금 느리게 움직인다 */
-  SECEL.forEach(function (el) { var r = el.getBoundingClientRect(); if (r.bottom > -300 && r.top < H + 300) el.style.setProperty("--gy", (r.top * -.07).toFixed(1)); });
+  if (FINE) SECEL.forEach(function (el) { var r = el.getBoundingClientRect(); if (r.bottom > -300 && r.top < H + 300) el.style.setProperty("--gy", (r.top * -.07).toFixed(1)); });
 }
 function onScroll() { if (ticking) return; ticking = true; requestAnimationFrame(function () { ticking = false; update(); }); }
 
@@ -432,7 +435,7 @@ addEventListener("pointermove", function (e) { ptx = e.clientX; pty = e.clientY;
 function startFx() {
   if (RM) return;
   var cv = $("#fx"), c = cv.getContext("2d"), W, H, dpr, P = [], n = innerWidth < 820 ? 54 : 120, hx = 0, hy = 0, i, last = 0;
-  function size() { dpr = Math.min(window.devicePixelRatio || 1, 1.5); W = cv.width = Math.round(innerWidth * dpr); H = cv.height = Math.round(innerHeight * dpr); }
+  function size() { dpr = SMALL ? 1 : Math.min(window.devicePixelRatio || 1, 1.5); W = cv.width = Math.round(innerWidth * dpr); H = cv.height = Math.round(innerHeight * dpr); }
   size(); addEventListener("resize", size);
   for (i = 0; i < n; i++) P.push({ x: Math.random(), y: Math.random(), z: Math.random(), p: Math.random() * 6.28 });
   (function loop(t) {
@@ -462,7 +465,7 @@ function mmss(t) { t = Math.max(0, Math.floor(t)); return (t < 600 ? "0" : "") +
 function buildGate() {
   var V = D.video, I = D.intro, dur = I.length;
   gate.innerHTML = '<div class="g-poster" style="background-image:url(' + V.poster + ')"></div><div class="g-clear" style="background-image:url(' + V.poster + ')"></div>' +
-    '<div class="g-stage"><video class="g-video" playsinline preload="' + (FINE ? "auto" : "metadata") + '"><source src="' + V.src + '" type="video/mp4"></video></div><div class="g-shade"></div><i class="g-ring"></i>' +
+    '<div class="g-stage"><video class="g-video" playsinline poster="' + V.poster + '" preload="' + (FINE ? "auto" : "metadata") + '"><source src="' + V.src + '" type="video/mp4"></video></div><div class="g-shade"></div><i class="g-ring"></i>' +
     frostSvg(7, "tl") + frostSvg(19, "tr") + frostSvg(31, "bl") + frostSvg(43, "br") +
     '<div class="g-hud"><span class="g-hj">' + esc(D.hanja) + '</span><span class="g-tc"><b>00:00</b> / ' + mmss(dur) + '</span><span class="g-stamp"></span></div>' +
     '<p class="g-cmd"></p><div class="g-cap"><p class="g-line"></p></div>' +
